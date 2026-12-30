@@ -4,7 +4,7 @@ import { createSelectionScene } from './SelectionScene.js'
 export function createCharacterPreview(container) {
   const canvas = document.createElement('canvas')
   canvas.className = 'character-selection__preview-canvas'
-  canvas.setAttribute('aria-label', 'Interactive character preview')
+  canvas.setAttribute('aria-label', 'Interactive 3D character preview')
   container.appendChild(canvas)
 
   const scene = createSelectionScene(canvas)
@@ -16,11 +16,15 @@ export function createCharacterPreview(container) {
     detachControls = attachPreviewControls(canvas, character)
   }
 
+  function resetView() {
+    scene.resetRotation()
+  }
+
   function destroy() {
     detachControls?.()
     scene.destroy()
     canvas.remove()
   }
 
-  return { showArchetype, destroy }
+  return { showArchetype, resetView, destroy }
 }

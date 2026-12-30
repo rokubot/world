@@ -3,7 +3,7 @@ import { API_BASE_URL, CONFIG } from '../config.js'
 import { createArchetypeSelector } from './ArchetypeSelector.js'
 import { createCharacterPreview } from './CharacterPreview.js'
 import { createConfirmationDialog } from './ConfirmationDialog.js'
-import { ARCHETYPE_IDS, getArchetypeDefinition } from './characterDefinitions.js'
+import { ARCHETYPE_DEFINITIONS, ARCHETYPE_IDS, getArchetypeDefinition } from './characterDefinitions.js'
 import './CharacterSelection.css'
 
 const PLAYER_CACHE_PREFIX = 'roku-world:savedPlayer:'
@@ -256,6 +256,7 @@ function injectPaletteVariables() {
       --selection-text: ${colorHex(PALETTE.white.base)};
       --selection-muted: ${colorHex(PALETTE.slate.light)};
       --selection-gold: ${colorHex(PALETTE.gold.base)};
+      --selection-gold-light: ${colorHex(PALETTE.gold.light)};
       --selection-error: ${colorHex(PALETTE.red.light)};
       --selection-backdrop: ${colorHex(PALETTE.deepShadow)};
       --selection-glow: ${colorHex(PALETTE.dark.base)};
@@ -264,6 +265,11 @@ function injectPaletteVariables() {
       --selection-card: ${colorHex(PALETTE.dark.base)};
       --selection-card-active: ${colorHex(PALETTE.dark.light)};
       --selection-border: ${colorHex(PALETTE.dark.light)};
+      --selection-dialog: ${colorHex(PALETTE.deepShadow)};
+      --selection-warrior-accent: ${colorHex(PALETTE.manaEmber)};
+      --selection-warrior-glow: ${colorHex(PALETTE.armourMaroon)};
+      --selection-mage-accent: ${colorHex(PALETTE.crystalBlue)};
+      --selection-mage-glow: ${colorHex(PALETTE.robePurple)};
     }
   `
   document.head.appendChild(style)
@@ -361,67 +367,138 @@ export async function initCharacterSelect() {
 
     const header = document.createElement('header')
     header.className = 'character-selection__header'
+
+    const headerCopy = document.createElement('div')
     const eyebrow = document.createElement('p')
     eyebrow.className = 'character-selection__eyebrow'
-    eyebrow.textContent = 'Roku World / Archetype'
+    eyebrow.textContent = 'Roku World • Awakening'
     const title = document.createElement('h1')
     title.id = 'character-selection-title'
-    title.textContent = 'Choose your path'
+    title.textContent = 'Choose Your Archetype'
     const subtitle = document.createElement('p')
-    subtitle.textContent = 'Review both archetypes. Your confirmed choice is permanent.'
-    header.append(eyebrow, title, subtitle)
+    subtitle.textContent = 'Inspect both classes in 3D before locking in your permanent path.'
+    headerCopy.append(eyebrow, title, subtitle)
+
+    const permanencePill = document.createElement('span')
+    permanencePill.className = 'character-selection__permanent-badge'
+    permanencePill.textContent = 'Permanent Choice'
+    header.append(headerCopy, permanencePill)
 
     const content = document.createElement('div')
     content.className = 'character-selection__content'
+
+    // --- 3D STAGE PANEL ---
     const previewPanel = document.createElement('section')
     previewPanel.className = 'character-selection__preview'
     previewPanel.setAttribute('aria-label', 'Character preview')
+
+    const previewTopBar = document.createElement('div')
+    previewTopBar.className = 'character-selection__preview-topbar'
+    const previewTagline = document.createElement('span')
+    previewTagline.className = 'character-selection__preview-tagline'
+    const resetViewBtn = document.createElement('button')
+    resetViewBtn.type = 'button'
+    resetViewBtn.className = 'character-selection__reset-view'
+    resetViewBtn.textContent = 'Reset View'
+    previewTopBar.append(previewTagline, resetViewBtn)
+
     const previewCanvasHost = document.createElement('div')
     previewCanvasHost.className = 'character-selection__preview-canvas-host'
-    previewPanel.appendChild(previewCanvasHost)
+
     const previewCaption = document.createElement('div')
     previewCaption.className = 'character-selection__preview-caption'
+    const previewIdentity = document.createElement('div')
     const previewName = document.createElement('span')
     previewName.className = 'character-selection__preview-name'
     const previewRole = document.createElement('span')
     previewRole.className = 'character-selection__preview-role'
-    previewCaption.append(previewName, previewRole)
-    previewPanel.appendChild(previewCaption)
+    previewIdentity.append(previewName, previewRole)
 
+    const dragHint = document.createElement('span')
+    dragHint.className = 'character-selection__drag-hint'
+    dragHint.textContent = 'Drag to rotate 360°'
+
+    previewCaption.append(previewIdentity, dragHint)
+    previewPanel.append(previewTopBar, previewCanvasHost, previewCaption)
+
+    // --- RIGHT DOSSIER & SELECTOR PANEL ---
     const choicePanel = document.createElement('section')
+    choicePanel.className = 'character-selection__dossier'
+
     const status = document.createElement('p')
     status.className = 'character-selection__status'
     status.setAttribute('role', 'status')
     status.setAttribute('aria-live', 'polite')
+
     const retry = document.createElement('button')
     retry.type = 'button'
     retry.className = 'character-selection__retry'
     retry.textContent = 'Retry player connection'
     retry.hidden = true
-    choicePanel.appendChild(status)
 
     const characterPreview = createCharacterPreview(previewCanvasHost)
+    resetViewBtn.addEventListener('click', () => characterPreview.resetView())
+
     let previewedArchetype = null
+
+    const confirmCta = document.createElement('button')
+    confirmCta.type = 'button'
+    confirmCta.className = 'character-selection__cta'
+    confirmCta.addEventListener('click', () => {
+      if (previewedArchetype) confirmation.open(previewedArchetype)
+    })
 
     function previewArchetype(id) {
       if (previewedArchetype === id) return
       const definition = getArchetypeDefinition(id)
       if (!definition) return
       previewedArchetype = id
+      overlay.dataset.archetype = id
       characterPreview.showArchetype(id)
       selector.setPreviewed(id)
       previewName.textContent = definition.name
-      previewRole.textContent = definition.title
+      previewRole.textContent = `${definition.title} • ${definition.weapon}`
+      previewTagline.textContent = definition.tagline
+      confirmCta.textContent = `Begin as ${definition.name}`
     }
 
     const selector = createArchetypeSelector({
       onSelect: id => confirmation.open(id),
       onPreview: previewArchetype
     })
-    choicePanel.append(selector.element, retry)
+
+    const footerActions = document.createElement('div')
+    footerActions.className = 'character-selection__footer-actions'
+    const keyHint = document.createElement('span')
+    keyHint.className = 'character-selection__key-hint'
+    keyHint.textContent = 'Tip: Press 1 / 2 to switch, Enter to confirm'
+    footerActions.append(confirmCta, keyHint)
+
+    choicePanel.append(status, retry, selector.element, footerActions)
     content.append(previewPanel, choicePanel)
     shell.append(header, content)
     overlay.appendChild(shell)
+
+    const onKeyDown = event => {
+      if (confirmation.element.open) return
+      if (event.key === '1') previewArchetype('warrior')
+      else if (event.key === '2') previewArchetype('mage')
+      else if (event.key === 'ArrowUp' || event.key === 'ArrowLeft' || event.key === 'ArrowDown' || event.key === 'ArrowRight') {
+        const currentIndex = ARCHETYPE_DEFINITIONS.findIndex(item => item.id === previewedArchetype)
+        const nextIndex = (currentIndex + 1) % ARCHETYPE_DEFINITIONS.length
+        previewArchetype(ARCHETYPE_DEFINITIONS[nextIndex].id)
+      } else if (event.key === 'Enter' && document.activeElement === document.body && previewedArchetype) {
+        confirmation.open(previewedArchetype)
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+
+    const cleanupAndResolve = result => {
+      window.removeEventListener('keydown', onKeyDown)
+      characterPreview.destroy()
+      overlay.remove()
+      resolve(result)
+    }
 
     const confirmation = createConfirmationDialog(async id => {
       previewArchetype(id)
@@ -442,9 +519,7 @@ export async function initCharacterSelect() {
           : 'Selected for this session. Storage and account identity are unavailable, so synchronization is paused.'
       }
       confirmation.close()
-      characterPreview.destroy()
-      overlay.remove()
-      resolve({
+      cleanupAndResolve({
         archetype: id,
         syncState: authenticatedPlayerId
           ? localSelection.persistent ? 'pending-sync' : 'session-only'
@@ -465,15 +540,13 @@ export async function initCharacterSelect() {
           : null
         if (profile?.archetype_confirmed === true && ARCHETYPE_IDS.has(profile.archetype)) {
           cacheConfirmedArchetype(profile)
-          characterPreview.destroy()
-          overlay.remove()
-          resolve({ archetype: profile.archetype, syncState: 'server-confirmed' })
+          cleanupAndResolve({ archetype: profile.archetype, syncState: 'server-confirmed' })
           return
         }
         if (!authenticatedPlayerId) {
           throw new Error('The player profile did not include an account ID.')
         }
-        status.textContent = 'Choose an archetype to continue.'
+        status.textContent = 'Select a class card to inspect, then confirm your path.'
         retry.hidden = true
       } catch (error) {
         status.classList.add('is-error')
@@ -488,7 +561,7 @@ export async function initCharacterSelect() {
       status.textContent = `Player service unavailable: ${profileError.message}. Your choice will be saved locally and synchronized when available.`
       retry.hidden = false
     } else {
-      status.textContent = 'Choose an archetype to continue.'
+      status.textContent = 'Select a class card to inspect, then confirm your path.'
     }
 
     document.body.appendChild(overlay)
