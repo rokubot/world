@@ -156,7 +156,7 @@ function clearLocalSelection(ownerPlayerId, expectedRevision = null) {
 }
 
 function retryBackendSync(initialSelection, initialDelay = 1000) {
-  let delay = 1000
+  let delay = initialDelay > 0 ? initialDelay : 1000
 
   const retry = async () => {
     const selection = initialSelection.ownerPlayerId
@@ -244,7 +244,13 @@ function retryBackendSync(initialSelection, initialDelay = 1000) {
     delay = Math.min(delay * 2, 30000)
   }
 
-  if (initialSelection.ownerPlayerId) window.setTimeout(retry, initialDelay)
+  if (initialSelection.ownerPlayerId) {
+    if (initialDelay <= 0) {
+      retry()
+    } else {
+      window.setTimeout(retry, initialDelay)
+    }
+  }
 }
 
 function injectPaletteVariables() {

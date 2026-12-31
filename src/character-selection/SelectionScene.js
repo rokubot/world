@@ -29,6 +29,7 @@ export function createSelectionScene(canvas) {
   keyLight.shadow.camera.right = 2.5
   keyLight.shadow.camera.top = 3.5
   keyLight.shadow.camera.bottom = -1
+  keyLight.shadow.camera.updateProjectionMatrix()
   scene.add(keyLight)
 
   const hemiLight = new THREE.HemisphereLight(
@@ -172,7 +173,9 @@ export function createSelectionScene(canvas) {
       scene.remove(characterGroup)
       characterGroup.traverse(child => child.geometry?.dispose())
     }
+    scene.remove(pedestalGroup)
     pedestalGroup.traverse(child => child.geometry?.dispose())
+    scene.remove(moteGroup)
     moteGeo.dispose()
     moteMat.dispose()
     rimRingMat.dispose()
