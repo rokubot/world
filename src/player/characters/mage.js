@@ -300,7 +300,7 @@ export function createMage(playerName, createNameTag) {
   visualGroup.add(torso, head, leftArmGroup, rightArmGroup, leftLegGroup, rightLegGroup)
 
   visualGroup.traverse(child => {
-    if (child.isMesh && !child.userData.skipOutline) {
+    if (child.isMesh && !child.userData.skipShadow) {
       child.castShadow = true
       child.receiveShadow = true
     }

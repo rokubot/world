@@ -1,6 +1,6 @@
 # Roku World — Architecture Document
-**Version:** 1.2  
-**Date:** 2026-10-19  
+**Version:** 1.3  
+**Date:** 2026-12-31  
 **Status:** Active — hand this to any AI session working on this project
 
 ---
@@ -143,13 +143,14 @@ src/
   materials.js                     ← getToonMaterial(), addOutline()
   config.js                        ← all tunable numbers (speeds, distances, timers)
   
-  character-selection/             ← NEW (not built yet)
-    CharacterSelection.js          ← entry, state machine
-    SelectionScene.js              ← isolated Three.js scene for the selection
-    CharacterPreview.js            ← 3D model display, animations
-    PreviewControls.js             ← mouse/touch drag rotation
-    ArchetypeSelector.js           ← Warrior/Mage cards
-    ConfirmationDialog.js          ← permanent-choice warning
+  character-selection/             ← Character selection UI & 3D showcase
+    CharacterSelection.js          ← entry, state machine, backend sync & local cache
+    CharacterSelection.css         ← responsive layout & per-archetype theming
+    SelectionScene.js              ← isolated Three.js stage, pedestal, lighting & motes
+    CharacterPreview.js            ← 3D model display & reset view
+    PreviewControls.js             ← mouse/touch drag rotation with inertia
+    ArchetypeSelector.js           ← Warrior/Mage dossier cards, stats & abilities
+    ConfirmationDialog.js          ← permanent-choice warning modal
     characterDefinitions.js        ← archetype data (no GLB, procedural only)
 
   village/                         ← NEW (not built yet)
@@ -166,8 +167,11 @@ src/
       burjKhalifa.js               ← Dubai landmark (Step 8)
 
   player/
-    character.js                   ← createCharacter(), createWarrior(), createMage()
-    animation.js                   ← procedural limb animation
+    character.js                   ← createCharacter() dispatcher + fallback avatar
+    characters/
+      warrior.js                   ← createWarrior() (Augmenter)
+      mage.js                      ← createMage() (Conjurer)
+    animation.js                   ← procedural limb, idle breathing & arcane animation
     controls.js                    ← WASD, Shift, C, E, F, Q
 
   camera/
@@ -331,10 +335,10 @@ Client reconnect: exponential backoff (1s → 2s → 4s → … → 30s cap). On
 
 - **No visible eyes, nose or mouth** on any character, NPC or creature.
 - Eyewear (sunglasses, visors, goggles) is allowed as an accessory. No eye shapes drawn on or behind the lenses.
-- Characters are built from `BoxGeometry` and `CylinderGeometry`. No GLB imports.
+- Characters are built procedurally from Three.js primitives (`BoxGeometry`, `CylinderGeometry`, `ConeGeometry`, `SphereGeometry`, `TorusGeometry`). No GLB imports.
 - Identity comes from silhouette, hair, outfit, accessories.
-- Warrior: sword (thin BoxGeometry at right hand), battle-ready armour silhouette.
-- Mage: staff (CylinderGeometry at right hand), robes silhouette.
+- Warrior (Augmenter): mana-infused greatsword at right hand, layered armour silhouette with pauldrons, battle mantle, and sternum mana core.
+- Mage (Conjurer): crystal conjurer staff at right hand, grand conjurer hat, arcane shoulder mantle, layered robes silhouette, and orbiting mana shards.
 
 ---
 
@@ -371,8 +375,8 @@ Client reconnect: exponential backoff (1s → 2s → 4s → … → 30s cap). On
 | 4 | Animation | ✅ Done |
 | 5 | Controls and camera | ✅ Done |
 | 6 | Car driving behaviour | ✅ Mesh done, behaviour to verify |
-| 7 | Toon material and outlines | 🔲 Next |
-| 8 | Character selection screen | 🔲 Next |
+| 7 | Toon material and outlines | ✅ Done |
+| 8 | Character selection screen | ✅ Done |
 | 9 | Village scene (Plana) | 🔲 |
 | 10 | Guild Hall + Receptionist | 🔲 |
 | 11 | Mission 001 — Triple Pine | 🔲 |
@@ -431,3 +435,4 @@ Client reconnect: exponential backoff (1s → 2s → 4s → … → 30s cap). On
 | 1.0 | Initial architecture doc. Three-layer rendering, Plana village start, Postgres, aiohttp WebSocket, onboarding flow, build order. |
 | 1.1 | Replaced "load world map on exit" with village-by-village on-demand model. Backend detail moved to roku_world_backend.md. |
 | 1.2 | World model: old world map kept as cheap base ground; settlements (villages and cities share a template) stream in; road networks required for open travel; teleport costs cooldown AND money, server-enforced. |
+| 1.3 | Completed Step 7 (toon material & outlines) and Step 8 (character selection screen with 3D pedestal showcase, dossier cards, and backend sync); added dedicated `warrior.js` and `mage.js` character builders. |
